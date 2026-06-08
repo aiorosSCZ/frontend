@@ -1,0 +1,435 @@
+<div class="admin-layout">
+  <!-- Sidebar -->
+  <aside class="admin-sidebar">
+    <div class="sidebar-brand">
+      <span>🛡️</span> AsisCar Master
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-link" [class.active]="currentTab === 'dashboard'" (click)="changeTab('dashboard')"><span>📊</span> Dashboard</a>
+      <a class="nav-link" [class.active]="currentTab === 'usuarios'" (click)="changeTab('usuarios')"><span>👥</span> Usuarios</a>
+      <a class="nav-link" [class.active]="currentTab === 'talleres'" (click)="changeTab('talleres')"><span>🛠️</span> Talleres</a>
+      <a class="nav-link" [class.active]="currentTab === 'incidentes'" (click)="changeTab('incidentes')"><span>🆘</span> Incidentes</a>
+      <a class="nav-link" [class.active]="currentTab === 'bitacora'" (click)="changeTab('bitacora')"><span>📝</span> Logs / Bitácora</a>
+      <a class="nav-link" [class.active]="currentTab === 'backups'" (click)="changeTab('backups')"><span>💾</span> Base de Datos</a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn-logout" (click)="cerrarSesion()">Cerrar Sesión</button>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="admin-main">
+    <header class="main-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px;">
+      <div class="header-welcome">
+        <h1>Centro de Control Maestro</h1>
+        <p>Bienvenido de vuelta, {{ adminName }}</p>
+      </div>
+      
+      <div class="time-filter-container" *ngIf="currentTab === 'dashboard'" style="background: rgba(255,255,255,0.03); padding: 8px 16px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); display: flex; align-items: center; gap: 12px;">
+        <label style="color: #94A3B8; font-size: 0.9rem;">Filtro:</label>
+        <select class="form-select" style="background: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; font-size: 0.9rem; cursor: pointer; outline: none;" 
+                [value]="filterType" (change)="filterType = $any($event.target).value; filterValue = ''; onFilterChange()">
+          <option value="historico">Todo el Histórico</option>
+          <option value="anual">Por Año Exacto</option>
+          <option value="mes">Por Mes Exacto</option>
+          <option value="dia">Por Día Específico</option>
+        </select>
+        
+        <input *ngIf="filterType === 'anual'" type="number" min="2020" max="2100" placeholder="Ej: 2026" style="background: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; outline: none; width: 100px;" 
+               [value]="filterValue" (change)="filterValue = $any($event.target).value; onFilterChange()">
+
+        <input *ngIf="filterType === 'mes'" type="month" style="background: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; outline: none;" 
+               [value]="filterValue" (change)="filterValue = $any($event.target).value; onFilterChange()">
+        
+        <input *ngIf="filterType === 'dia'" type="date" style="background: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 6px; padding: 5px 10px; outline: none;" 
+               [value]="filterValue" (change)="filterValue = $any($event.target).value; onFilterChange()">
+               
+        <div style="width: 1px; height: 24px; background: rgba(255,255,255,0.1); margin: 0 4px;"></div>
+        
+        <label style="color: #94A3B8; font-size: 0.9rem;">Taller:</label>
+        <select class="form-select" style="background: #1E293B; color: #F8FAFC; border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; font-size: 0.9rem; cursor: pointer; outline: none; max-width: 200px;" 
+                [value]="selectedTaller" (change)="selectedTaller = $any($event.target).value; onFilterChange()">
+          <option value="">Todos los Talleres</option>
+          <option *ngFor="let t of talleres" [value]="t.id_taller">{{ t.razon_social }}</option>
+        </select>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- VISTA 1: DASHBOARD (GRÁFICAS + ACCIONES) -->
+    <!-- ========================================== -->
+    <div class="data-section animate-fade-in" *ngIf="currentTab === 'dashboard'">
+      <!-- Global Stats -->
+      <div class="metrics-grid">
+        <div class="metric-card gradient-purple">
+          <div class="metric-label">Ganancias Totales</div>
+          <div class="metric-value">Bs. {{ stats.total_recaudado | number:'1.2-2' }}</div>
+          <div class="metric-desc">Ingreso bruto facturado</div>
+        </div>
+        <div class="metric-card gradient-blue">
+          <div class="metric-label">Comisión Plataforma (10%)</div>
+          <div class="metric-value">Bs. {{ stats.ganancia_plataforma | number:'1.2-2' }}</div>
+          <div class="metric-desc">Utilidad neta recaudada</div>
+        </div>
+        <div class="metric-card">
+          <div class="metric-label">Incidentes Totales</div>
+          <div class="metric-value">{{ stats.incidentes }}</div>
+          <div class="metric-desc">Llamadas de auxilio registradas</div>
+        </div>
+      </div>
+      
+      <!-- Operational KPIs -->
+      <div class="metrics-grid" style="margin-top: 16px;">
+        <div class="metric-card" style="border-left: 4px solid #10B981;">
+          <div class="metric-label">Tiempo Promedio Asignación</div>
+          <div class="metric-value">{{ kpiData.avg_asignacion_minutos | number:'1.1-1' }} min</div>
+          <div class="metric-desc">Desde el reporte hasta la asignación</div>
+        </div>
+        <div class="metric-card" style="border-left: 4px solid #3B82F6;">
+          <div class="metric-label">Tiempo Promedio Llegada</div>
+          <div class="metric-value">{{ kpiData.avg_llegada_minutos | number:'1.1-1' }} min</div>
+          <div class="metric-desc">Desde asignación hasta llegada</div>
+        </div>
+        <div class="metric-card" style="border-left: 4px solid #8B5CF6;">
+          <div class="metric-label">Cumplimiento SLA (<30m)</div>
+          <div class="metric-value">{{ kpiData.sla_cumplimiento_pct | number:'1.1-1' }}%</div>
+          <div class="metric-desc">Asistencias a tiempo</div>
+        </div>
+        <div class="metric-card" style="border-left: 4px solid #EF4444;">
+          <div class="metric-label">Casos Cancelados</div>
+          <div class="metric-value">{{ kpiData.casos_cancelados }}</div>
+          <div class="metric-desc">Servicios no finalizados</div>
+        </div>
+      </div>
+      <!-- Gráficas Estilizadas -->
+      <div class="section-card" style="margin-bottom: 32px;">
+        <div class="section-header">
+          <h3>Monitoreo Estadístico</h3>
+          <span class="badge badge-info">📈 Análisis de Plataforma</span>
+        </div>
+        <div class="charts-container" style="display: flex; gap: 24px; flex-wrap: wrap;">
+          
+          <div class="chart-box" style="flex: 1; min-width: 280px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px;">
+            <h4 style="color: #94A3B8; margin-bottom: 16px;">Validación de Talleres</h4>
+            <div style="display: flex; flex-direction: column; gap: 12px;">
+              <div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.9rem;">
+                  <span>Aprobados</span>
+                  <span style="font-weight: bold; color: #10B981;">{{ talleresAprobados }}</span>
+                </div>
+                <div style="height: 10px; background: #1E293B; border-radius: 5px; overflow: hidden;">
+                  <div style="height: 100%; background: #10B981; border-radius: 5px;" [style.width.%]="talleresAprobados > 0 ? (talleresAprobados / (talleresAprobados + talleresPendientes || 1)) * 100 : 0"></div>
+                </div>
+              </div>
+              <div>
+                <div style="display: flex; justify-content: space-between; margin-bottom: 4px; font-size: 0.9rem;">
+                  <span>En Espera de Validación</span>
+                  <span style="font-weight: bold; color: #F59E0B;">{{ talleresPendientes }}</span>
+                </div>
+                <div style="height: 10px; background: #1E293B; border-radius: 5px; overflow: hidden;">
+                  <div style="height: 100%; background: #F59E0B; border-radius: 5px;" [style.width.%]="talleresPendientes > 0 ? (talleresPendientes / (talleresAprobados + talleresPendientes || 1)) * 100 : 0"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="chart-box" style="flex: 1; min-width: 280px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px;">
+            <h4 style="color: #94A3B8; margin-bottom: 16px; text-align: center;">Incidentes por Tipo</h4>
+            <div style="position: relative; height: 200px; width: 100%; display: flex; justify-content: center; align-items: center;">
+              <canvas id="incidentsPieChart"></canvas>
+            </div>
+          </div>
+          
+          <div class="chart-box" style="flex: 1.5; min-width: 350px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px;">
+            <h4 style="color: #94A3B8; margin-bottom: 16px; text-align: center;">Evolución de Incidentes</h4>
+            <div *ngIf="kpiData.incidentes_por_fecha?.length === 0" style="height: 200px; display: flex; align-items: center; justify-content: center; color: #64748B;">No hay datos para este periodo</div>
+            <div [hidden]="kpiData.incidentes_por_fecha?.length === 0" style="position: relative; height: 200px; width: 100%;">
+              <canvas id="evolutionChart"></canvas>
+            </div>
+          </div>
+
+        </div>
+        
+        <!-- Mapa en fila separada -->
+        <div style="margin-top: 24px;">
+          <div class="chart-box" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); border-radius: 16px; padding: 20px;">
+            <h4 style="color: #94A3B8; margin-bottom: 16px; text-align: center;">Zonas con más Incidentes (Mapa de Calor)</h4>
+            <div id="incidentsMap" style="height: 350px; width: 100%; border-radius: 8px; z-index: 1;"></div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Top Talleres -->
+      <div class="section-card" style="margin-bottom: 32px;">
+        <div class="section-header">
+          <h3>Ranking de Talleres Más Eficientes</h3>
+          <span class="badge badge-info">🏆 Top 5 Resolutivos</span>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Puesto</th>
+                <th>Taller</th>
+                <th>Tiempo Promedio de Resolución</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngIf="kpiData.talleres_eficientes.length === 0">
+                <td colspan="3" class="empty-state">No hay suficientes datos de asistencias finalizadas para generar el ranking.</td>
+              </tr>
+              <tr *ngFor="let t of kpiData.talleres_eficientes; let i = index">
+                <td>#{{ i + 1 }}</td>
+                <td style="font-weight: 600; color: #f8fafc;">{{ t.taller }}</td>
+                <td>{{ t.avg_resolucion | number:'1.1-1' }} mins</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 2: USUARIOS (CONDUCTORES) -->
+    <!-- ========================================== -->
+    <div class="data-section animate-fade-in" *ngIf="currentTab === 'usuarios'">
+      <div class="section-card">
+        <div class="section-header">
+          <h3>Directorio de Conductores</h3>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombres</th>
+                <th>Correo</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let c of clientes">
+                <td>#CL-{{ c.id_cliente }}</td>
+                <td>{{ c.nombres }} {{ c.apellidos }}</td>
+                <td>{{ c.correo }}</td>
+                <td>
+                  <span class="status-pill status-approved">Activo</span>
+                </td>
+              </tr>
+              <tr *ngIf="clientes.length === 0">
+                <td colspan="4" style="text-align: center; color: #94A3B8;">No hay clientes registrados en el sistema.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 3: TALLERES (TODOS) -->
+    <!-- ========================================== -->
+    <div class="data-section animate-fade-in" *ngIf="currentTab === 'talleres'">
+      
+      <!-- Talleres Pendientes -->
+      <div class="section-card" style="margin-bottom: 32px;">
+        <div class="section-header">
+          <h3>Talleres Pendientes de Validación</h3>
+          <span class="badge badge-warning">⚠️ Acción requerida</span>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Razón Social</th>
+                <th>NIT</th>
+                <th>Dirección</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of talleres">
+                <td *ngIf="t.estado_aprobacion === 'Pendiente'" style="font-weight: 600; color: #f8fafc;">{{ t.razon_social }}</td>
+                <td *ngIf="t.estado_aprobacion === 'Pendiente'">{{ t.nit }}</td>
+                <td *ngIf="t.estado_aprobacion === 'Pendiente'">{{ t.direccion }}</td>
+                <td *ngIf="t.estado_aprobacion === 'Pendiente'">
+                  <span class="status-pill status-pending">{{ t.estado_aprobacion }}</span>
+                </td>
+                <td *ngIf="t.estado_aprobacion === 'Pendiente'">
+                  <div class="actions-wrapper">
+                    <button class="btn-action btn-approve" [disabled]="procesandoId === t.id_taller" (click)="aprobarTaller(t.id_taller)">
+                      {{ procesandoId === t.id_taller ? '...' : 'Aprobar' }}
+                    </button>
+                    <button class="btn-action btn-reject" [disabled]="procesandoId === t.id_taller" (click)="rechazarTaller(t.id_taller)">
+                      Rechazar
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="section-card">
+        <div class="section-header">
+          <h3>Directorio de Talleres Registrados</h3>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Razón Social</th>
+                <th>NIT</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let t of talleres">
+                <td>#TL-{{ t.id_taller }}</td>
+                <td>{{ t.razon_social }}</td>
+                <td>{{ t.nit }}</td>
+                <td>
+                  <span class="status-pill" 
+                        [ngClass]="{'status-approved': t.estado_aprobacion === 'Aprobado', 'status-pending': t.estado_aprobacion === 'Pendiente', 'status-rejected': t.estado_aprobacion === 'Rechazado'}">
+                    {{ t.estado_aprobacion }}
+                  </span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 4: INCIDENTES (HISTORIAL) -->
+    <!-- ========================================== -->
+    <div class="data-section animate-fade-in" *ngIf="currentTab === 'incidentes'">
+      <div class="section-card">
+        <div class="section-header">
+          <h3>Historial Global de Incidentes</h3>
+        </div>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Tipo Problema</th>
+                <th>Urgencia</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let inc of incidentes">
+                <td>#INC-{{ inc.id_incidente }}</td>
+                <td>{{ inc.tipo_problema }}</td>
+                <td>{{ inc.nivel_prioridad }}</td>
+                <td>
+                  <span class="status-pill" [style.background]="inc.estado_solicitud === 'Completado' ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)'">
+                    {{ inc.estado_solicitud }}
+                  </span>
+                </td>
+              </tr>
+              <tr *ngIf="incidentes.length === 0">
+                <td colspan="4" style="text-align: center; color: #94A3B8;">Aún no se han registrado incidentes en ruta.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 5: BITÁCORA (LOGS) -->
+    <!-- ========================================== -->
+    <div class="data-section animate-fade-in" *ngIf="currentTab === 'bitacora'">
+      <div class="section-card">
+        <div class="section-header">
+          <h3>Historial de Actividad (Bitácora)</h3>
+          <span class="badge badge-info">⏱️ Últimas acciones registradas</span>
+        </div>
+        <div class="timeline-container">
+          <div class="timeline-item" *ngFor="let log of historialAcciones">
+            <div class="timeline-icon">📝</div>
+            <div class="timeline-content">
+              <div class="timeline-header">
+                <span class="timeline-action">{{ log.accion }}</span>
+                <span class="timeline-date">{{ log.fecha_hora | date:'medium' }}</span>
+              </div>
+              <p class="timeline-desc">{{ log.descripcion }}</p>
+              <span class="timeline-user">Realizado por: {{ log.tipo_usuario }}</span>
+            </div>
+          </div>
+          <div *ngIf="historialAcciones.length === 0" class="empty-state">
+            <p>Aún no hay registros en la bitácora.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- VISTA 6: BACKUPS Y BASE DE DATOS -->
+    <!-- ========================================== -->
+    <div class="data-section animate-fade-in" *ngIf="currentTab === 'backups'">
+      <div class="section-card" style="margin-bottom: 32px; background: rgba(30, 41, 59, 0.4); border: 1px solid rgba(255, 255, 255, 0.1);">
+        <div class="section-header" style="border-bottom: 1px solid rgba(255, 255, 255, 0.1); padding-bottom: 16px; margin-bottom: 24px; display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <h3 style="color: #F8FAFC; margin: 0; font-size: 1.5rem; font-weight: 700;">Copias de Seguridad (Backups)</h3>
+            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.9rem;">Resguarda y recupera el estado de toda la plataforma AsisCar.</p>
+          </div>
+          <button (click)="generarBackupManual()" 
+                  style="background: linear-gradient(135deg, #FF0055, #D00045); color: white; border: none; border-radius: 8px; padding: 12px 20px; font-weight: bold; cursor: pointer; font-size: 0.95rem; box-shadow: 0 4px 12px rgba(255, 0, 85, 0.3); display: inline-flex; align-items: center; gap: 8px; transition: all 0.2s;"
+                  onmouseover="this.style.transform='translateY(-1px)'; this.style.boxShadow='0 6px 16px rgba(255, 0, 85, 0.4)';"
+                  onmouseout="this.style.transform='translateY(0)'; this.style.boxShadow='0 4px 12px rgba(255, 0, 85, 0.3)';">
+            ⚡ Generar Backup Manual
+          </button>
+        </div>
+
+        <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.2); border-radius: 12px; padding: 16px; margin-bottom: 32px; display: flex; align-items: center; gap: 16px;">
+          <div style="font-size: 2rem;">⏰</div>
+          <div>
+            <h4 style="color: #10B981; margin: 0; font-size: 1rem; font-weight: 600;">Planificación Automática Activa</h4>
+            <p style="color: #94A3B8; margin: 4px 0 0 0; font-size: 0.85rem;">La base de datos se respalda automáticamente en el servidor todos los días a las 02:00 AM (Hora local del servidor). Se conservan las últimas 7 copias de seguridad.</p>
+          </div>
+        </div>
+
+        <h4 style="color: #F8FAFC; font-weight: 600; margin-bottom: 16px; font-size: 1.1rem; border-left: 4px solid #FF0055; padding-left: 10px;">Historial de Backups Automáticos</h4>
+        <div class="table-container">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Archivo</th>
+                <th>Tamaño</th>
+                <th>Fecha de Creación</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let b of backups">
+                <td style="font-weight: 600; color: #F8FAFC; font-family: monospace;">{{ b.filename }}</td>
+                <td>{{ (b.size_bytes / 1024) | number:'1.1-1' }} KB</td>
+                <td>{{ b.created_at | date:'medium' }}</td>
+                <td>
+                  <button (click)="descargarBackup(b.filename)" 
+                          style="background: #1E293B; color: #38BDF8; border: 1px solid #334155; border-radius: 6px; padding: 6px 12px; font-weight: 600; font-size: 0.85rem; cursor: pointer; transition: all 0.2s;"
+                          onmouseover="this.style.background='#334155'; this.style.borderColor='#38BDF8';"
+                          onmouseout="this.style.background='#1E293B'; this.style.borderColor='#334155';">
+                    📥 Descargar
+                  </button>
+                </td>
+              </tr>
+              <tr *ngIf="backups.length === 0">
+                <td colspan="4" style="text-align: center; color: #94A3B8; padding: 24px 0;">No se han registrado backups automáticos todavía.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>

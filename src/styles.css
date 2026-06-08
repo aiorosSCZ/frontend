@@ -1,0 +1,277 @@
+@import 'leaflet/dist/leaflet.css';
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Inter:wght@300;400;500;600&display=swap');
+
+:root {
+  --primary: #0066FF; /* Modern Blue */
+  --primary-hover: #0052CC;
+  --secondary: #F8FAFC; /* Light Blue-ish Gray */
+  --accent: #FACC15; /* Warning Yellow */
+  --bg-dark: #FFFFFF; /* Surface */
+  --bg-light: #F1F5F9; /* Base Background */
+  --text-light: #1E293B; /* Body text */
+  --text-dark: #0F172A; /* Heading text */
+  
+  --bg-surface: #FFFFFF;
+  --bg-base: #F8FAFC;
+  --border-color: #E2E8F0;
+  --text-muted: #64748B;
+  --glass-bg: rgba(255, 255, 255, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.3);
+
+  --font-heading: 'Outfit', sans-serif;
+  --font-body: 'Inter', sans-serif;
+}
+
+[data-theme="dark"] {
+  --primary: #3B82F6;
+  --primary-hover: #2563EB;
+  --secondary: #0F172A;
+  --accent: #FBBF24;
+  --bg-dark: #1E293B;
+  --bg-light: #0B0F19;
+  --text-light: #CBD5E1;
+  --text-dark: #F8FAFC;
+
+  --bg-surface: #1E293B;
+  --bg-base: #0B0F19;
+  --border-color: #334155;
+  --text-muted: #94A3B8;
+  --glass-bg: rgba(30, 41, 59, 0.7);
+  --glass-border: rgba(255, 255, 255, 0.1);
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  font-family: var(--font-body);
+  background-color: var(--secondary);
+  color: var(--text-light);
+  overflow-x: hidden;
+  smooth-scroll: true;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-heading);
+  font-weight: 800;
+  color: var(--text-dark);
+}
+
+a {
+  text-decoration: none;
+  color: inherit;
+  transition: color 0.3s ease;
+}
+
+.glass-panel {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 28px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-family: var(--font-heading);
+  cursor: pointer;
+  transition: all 0.3s ease;
+  border: none;
+}
+
+.btn-primary {
+  background-color: var(--primary);
+  color: white;
+  box-shadow: 0 4px 14px 0 rgba(0, 102, 255, 0.3);
+}
+
+.btn-primary:hover {
+  background-color: var(--primary-hover);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(0, 102, 255, 0.4);
+}
+
+.btn-secondary {
+  background-color: white;
+  color: var(--text-dark);
+  border: 1px solid #E2E8F0;
+}
+
+.btn-secondary:hover {
+  background-color: #F1F5F9;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.05);
+}
+
+.btn-outline {
+  background-color: transparent;
+  color: var(--primary);
+  border: 2px solid var(--primary);
+}
+
+.btn-outline:hover {
+  background-color: var(--primary);
+  color: white;
+}
+
+/* Animations */
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fadeInUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Dark Mode Global Rules */
+[data-theme="dark"] body {
+  background-color: var(--bg-light) !important;
+}
+
+[data-theme="dark"] .topbar h1,
+[data-theme="dark"] .card-header h3,
+[data-theme="dark"] h1,
+[data-theme="dark"] h2,
+[data-theme="dark"] h3,
+[data-theme="dark"] h4,
+[data-theme="dark"] h5,
+[data-theme="dark"] h6 {
+  color: var(--text-dark) !important;
+}
+
+[data-theme="dark"] .card-desc,
+[data-theme="dark"] .stat-label,
+[data-theme="dark"] .request-header,
+[data-theme="dark"] p {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] label {
+  color: var(--text-light) !important;
+}
+
+[data-theme="dark"] td,
+[data-theme="dark"] th {
+  color: var(--text-light) !important;
+  border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea {
+  background: var(--bg-base) !important;
+  background-color: var(--bg-base) !important;
+  color: var(--text-light) !important;
+  border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .btn-secondary {
+  background: var(--bg-surface) !important;
+  background-color: var(--bg-surface) !important;
+  color: var(--text-light) !important;
+  border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .btn-secondary:hover {
+  background: var(--bg-base) !important;
+  background-color: var(--bg-base) !important;
+}
+
+/* Force dark theme for elements with inline white background/borders (excluding sidebar) */
+[data-theme="dark"] [style*="background: white"]:not(.sidebar):not(aside):not(.brand):not(.logo),
+[data-theme="dark"] [style*="background:white"]:not(.sidebar):not(aside):not(.brand):not(.logo),
+[data-theme="dark"] [style*="background: #FFFFFF"]:not(.sidebar):not(aside):not(.brand):not(.logo),
+[data-theme="dark"] [style*="background:#FFFFFF"]:not(.sidebar):not(aside):not(.brand):not(.logo),
+[data-theme="dark"] [style*="background: rgb(255, 255, 255)"]:not(.sidebar):not(aside):not(.brand):not(.logo),
+[data-theme="dark"] [style*="background:rgb(255, 255, 255)"]:not(.sidebar):not(aside):not(.brand):not(.logo) {
+  background: var(--bg-surface) !important;
+  background-color: var(--bg-surface) !important;
+  border-color: var(--border-color) !important;
+}
+
+/* Force text and option colors in dark mode */
+[data-theme="dark"] option,
+[data-theme="dark"] select option {
+  color: var(--text-light) !important;
+  background: var(--bg-surface) !important;
+  background-color: var(--bg-surface) !important;
+}
+
+[data-theme="dark"] .dropdown-item {
+  color: var(--text-light) !important;
+}
+
+[data-theme="dark"] .dropdown-item span {
+  color: var(--text-dark) !important;
+}
+
+[data-theme="dark"] .notifications-dropdown {
+  background: var(--bg-surface) !important;
+  border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .notifications-dropdown h4 {
+  color: var(--text-dark) !important;
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+[data-theme="dark"] .dropdown-item {
+  border-bottom: 1px solid var(--border-color) !important;
+}
+
+[data-theme="dark"] .empty-dropdown {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] tr {
+  border-bottom-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] select option {
+  background-color: var(--bg-surface) !important;
+  color: var(--text-light) !important;
+}
+
+/* Force dark theme for elements with inline base background */
+[data-theme="dark"] [style*="background: #F8FAFC"],
+[data-theme="dark"] [style*="background:#F8FAFC"] {
+  background: var(--bg-base) !important;
+  background-color: var(--bg-base) !important;
+  border-color: var(--border-color) !important;
+}
+
+/* Global strong text override */
+[data-theme="dark"] strong {
+  color: var(--text-dark) !important;
+}
+
+/* Override inline text colors for dark theme */
+[data-theme="dark"] [style*="color: #64748B"],
+[data-theme="dark"] [style*="color:#64748B"] {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] [style*="color: #334155"],
+[data-theme="dark"] [style*="color:#334155"],
+[data-theme="dark"] [style*="color: #1E293B"],
+[data-theme="dark"] [style*="color:#1E293B"],
+[data-theme="dark"] [style*="color: #475569"],
+[data-theme="dark"] [style*="color:#475569"] {
+  color: var(--text-light) !important;
+}
